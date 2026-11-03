@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Link } from 'expo-router';
+import { Link, useFocusEffect } from 'expo-router';
 
 import { AppCard } from '@/components/app-card';
 import { AppHeader } from '@/components/app-header';
@@ -37,11 +37,10 @@ export default function QuotesScreen() {
     }
   };
 
-  useEffect(() => {
-    // The request synchronizes the list with the selected filter.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+  useFocusEffect(useCallback(() => {
     fetchQuotes(filter);
-  }, [filter]);
+    return undefined;
+  }, [filter]));
 
   return (
     <AppScreen

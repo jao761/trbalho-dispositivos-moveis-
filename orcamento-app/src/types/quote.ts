@@ -8,7 +8,9 @@ export type QuoteStatus =
   | 'ENVIADO'
   | 'APROVADO'
   | 'RECUSADO'
-  | 'EXPIRADO';
+  | 'EXPIRADO'
+  | 'ARCHIVED'
+  | 'ARQUIVADO';
 
 export interface QuoteItem {
   id: string;

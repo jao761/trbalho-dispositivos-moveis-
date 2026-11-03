@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { AppButton } from '@/components/app-button';
@@ -26,6 +26,7 @@ export default function NewQuoteScreen() {
   const [clientId, setClientId] = useState(USE_MOCKS ? mockClients[0]?.id ?? '' : '');
   const [productsList, setProductsList] = useState(USE_MOCKS ? mockProducts : []);
   const [productSearch, setProductSearch] = useState('');
+  const [clientSearch, setClientSearch] = useState('');
   const [items, setItems] = useState<QuoteItem[]>([]);
   const [discountText, setDiscountText] = useState('0');
   const [notes, setNotes] = useState('');
@@ -33,15 +34,17 @@ export default function NewQuoteScreen() {
   const [errorMessage, setErrorMessage] = useState('');
 
   useEffect(() => {
-    listClients()
+    listClients(clientSearch)
       .then((data) => {
+        setClientsList(data);
         if (data.length > 0) {
-          setClientsList(data);
           setClientId(data[0].id);
+        } else {
+          setClientId('');
         }
       })
       .catch((err: unknown) => setErrorMessage(err instanceof Error ? err.message : 'Não foi possível carregar os clientes.'));
-  }, []);
+  }, [clientSearch]);
 
   useEffect(() => {
     listProducts(productSearch)
@@ -99,7 +102,7 @@ export default function NewQuoteScreen() {
         })),
       });
 
-      router.push({ pathname: '/orcamentos/[id]', params: { id: created.id } } as never);
+      router.push({ pathname: '/orcamentos/[id]', params: { id: created.id, created: '1' } } as never);
     } catch (err: unknown) {
       setErrorMessage(err instanceof Error ? err.message : 'Erro ao gerar orçamento na API.');
     } finally {
@@ -117,6 +120,7 @@ export default function NewQuoteScreen() {
         ) : null}
 
         <SectionTitle title="1. Cliente" />
+        <SearchBar onChangeText={setClientSearch} placeholder="Pesquisar cliente" value={clientSearch} />
         <View style={styles.clientChoices}>
           {clientsList.slice(0, 5).map((client) => (
             <Pressable
@@ -136,20 +140,26 @@ export default function NewQuoteScreen() {
         <SectionTitle title="2. Produtos" />
         {!USE_MOCKS ? <Text style={styles.inputHint}>Catálogo sincronizado com a API de produtos.</Text> : null}
         <SearchBar onChangeText={setProductSearch} placeholder="Pesquisar produto" value={productSearch} />
-        {(USE_MOCKS ? matchingProducts : []).map((product) => (
-          <Pressable key={product.id} onPress={() => addProduct(product.id)} style={({ pressed }) => pressed && styles.pressed}>
-            <AppCard style={styles.productCard}>
-              <View>
-                <Text style={styles.productName}>{product.name}</Text>
-                <Text style={styles.stock}>Estoque: {product.stock}</Text>
-              </View>
-              <View style={styles.productRight}>
-                <Text style={styles.price}>{formatCurrency(product.price)}</Text>
-                <Text style={styles.addText}>Adicionar +</Text>
-              </View>
-            </AppCard>
-          </Pressable>
-        ))}
+        <ScrollView
+          nestedScrollEnabled
+          showsVerticalScrollIndicator
+          style={styles.productList}
+          contentContainerStyle={styles.productListContent}>
+          {matchingProducts.map((product) => (
+            <Pressable key={product.id} onPress={() => addProduct(product.id)} style={({ pressed }) => pressed && styles.pressed}>
+              <AppCard style={styles.productCard}>
+                <View>
+                  <Text style={styles.productName}>{product.name}</Text>
+                  <Text style={styles.stock}>Estoque: {product.stock}</Text>
+                </View>
+                <View style={styles.productRight}>
+                  <Text style={styles.price}>{formatCurrency(product.price)}</Text>
+                  <Text style={styles.addText}>Adicionar +</Text>
+                </View>
+              </AppCard>
+            </Pressable>
+          ))}
+        </ScrollView>
 
         <SectionTitle title="3. Itens adicionados" />
         {items.length ? (
@@ -237,6 +247,8 @@ const styles = StyleSheet.create({
   selectedClient: { color: AppColors.muted, fontSize: 12, marginBottom: 6 },
   selectedClientStrong: { color: AppColors.primaryDark, fontWeight: '800' },
   productCard: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginTop: -5 },
+  productList: { maxHeight: 330 },
+  productListContent: { gap: 5, paddingBottom: 4 },
   productName: { color: AppColors.ink, fontSize: 14, fontWeight: '800' },
   stock: { color: AppColors.muted, fontSize: 11, marginTop: 4 },
   productRight: { alignItems: 'flex-end', gap: 6 },

@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
 
 import { AppCard } from '@/components/app-card';
 import { AppHeader } from '@/components/app-header';
@@ -40,17 +40,18 @@ export default function DashboardScreen() {
     }
   };
 
-  useEffect(() => {
-    // The initial request synchronizes dashboard state with the API.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    loadData();
-    const unsubscribe = subscribeSession(() => {
-      setUser(getActiveUser());
-      setCompany(getActiveCompany());
+  useFocusEffect(
+    useCallback(() => {
       loadData();
-    });
-    return unsubscribe;
-  }, []);
+      return undefined;
+    }, [])
+  );
+
+  useEffect(() => subscribeSession(() => {
+    setUser(getActiveUser());
+    setCompany(getActiveCompany());
+    loadData();
+  }), []);
 
   if (!user || !company) {
     return <AppScreen header={<AppHeader title="Sessão" />}><View style={styles.sessionState}><ActivityIndicator color={AppColors.primary} size="large" /><Text style={styles.sessionText}>Validando sua sessão...</Text></View></AppScreen>;
@@ -75,14 +76,9 @@ export default function DashboardScreen() {
           subtitle={company.name}
           action={
             <View style={styles.headerActions}>
-              <Pressable
-                onPress={() => router.push('/historico' as never)}
-                style={styles.notification}>
-                <Text style={styles.notificationLabel}>H</Text>
-              </Pressable>
-              <Pressable
-                onPress={() => router.push('/perfil' as never)}
-                style={styles.avatar}>
+            <Pressable
+              onPress={() => router.push('/perfil' as never)}
+              style={styles.avatar}>
                 <Text style={styles.avatarLabel}>{user.initials}</Text>
               </Pressable>
             </View>
@@ -180,8 +176,6 @@ function StatusLine({ color, label, value, last = false }: { color: string; labe
 const styles = StyleSheet.create({
   page: { gap: 24 },
   headerActions: { alignItems: 'center', flexDirection: 'row', gap: 9 },
-  notification: { alignItems: 'center', backgroundColor: AppColors.primary, borderRadius: 12, height: 26, justifyContent: 'center', width: 26 },
-  notificationLabel: { color: AppColors.surface, fontSize: 11, fontWeight: '800' },
   avatar: { alignItems: 'center', backgroundColor: AppColors.primaryDark, borderRadius: 18, height: 36, justifyContent: 'center', width: 36 },
   avatarLabel: { color: AppColors.surface, fontSize: 11, fontWeight: '800' },
   hero: { backgroundColor: AppColors.primaryDark, borderRadius: AppRadius.lg, padding: 22 },

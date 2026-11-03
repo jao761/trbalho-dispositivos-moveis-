@@ -7,6 +7,7 @@ import { AppHeader } from '@/components/app-header';
 import { AppInput } from '@/components/app-input';
 import { AppScreen } from '@/components/app-screen';
 import { createClient } from '@/services/clients';
+import { isValidCpfOrCnpj, isValidEmail, isValidPhone, isValidState } from '@/utils/validation';
 
 export default function NewClientScreen() {
   const router = useRouter();
@@ -32,6 +33,22 @@ export default function NewClientScreen() {
   const handleSave = async () => {
     if (!form.name.trim()) {
       setErrorMessage('O nome do cliente é obrigatório.');
+      return;
+    }
+    if (form.document.trim() && !isValidCpfOrCnpj(form.document)) {
+      setErrorMessage('CPF/CNPJ inválido. Informe 11 ou 14 dígitos.');
+      return;
+    }
+    if (form.email.trim() && !isValidEmail(form.email)) {
+      setErrorMessage('Informe um e-mail válido.');
+      return;
+    }
+    if (form.phone.trim() && !isValidPhone(form.phone)) {
+      setErrorMessage('Telefone inválido. Informe DDD e número.');
+      return;
+    }
+    if (form.state.trim() && !isValidState(form.state)) {
+      setErrorMessage('Estado inválido. Informe a UF com 2 letras.');
       return;
     }
 
@@ -78,6 +95,7 @@ export default function NewClientScreen() {
           keyboardType="numeric"
           label="CPF/CNPJ"
           onChangeText={setValue('document')}
+          maxLength={18}
           placeholder="000.000.000-00"
           value={form.document}
         />
@@ -86,6 +104,7 @@ export default function NewClientScreen() {
           keyboardType="email-address"
           label="E-mail"
           onChangeText={setValue('email')}
+          maxLength={254}
           placeholder="nome@email.com"
           value={form.email}
         />
@@ -93,6 +112,7 @@ export default function NewClientScreen() {
           keyboardType="phone-pad"
           label="Telefone"
           onChangeText={setValue('phone')}
+          maxLength={15}
           placeholder="(00) 00000-0000"
           value={form.phone}
         />
@@ -135,6 +155,7 @@ export default function NewClientScreen() {
               autoCapitalize="characters"
               label="Estado"
               onChangeText={setValue('state')}
+              maxLength={2}
               placeholder="UF"
               value={form.state}
             />

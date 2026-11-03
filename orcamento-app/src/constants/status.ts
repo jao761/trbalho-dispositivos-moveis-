@@ -5,6 +5,7 @@ import type { QuoteStatus } from '@/types/quote';
 const quoteLabels: Record<QuoteStatus, string> = {
   DRAFT: 'Rascunho', SENT: 'Enviado', APPROVED: 'Aprovado', REJECTED: 'Recusado', EXPIRED: 'Expirado',
   RASCUNHO: 'Rascunho', ENVIADO: 'Enviado', APROVADO: 'Aprovado', RECUSADO: 'Recusado', EXPIRADO: 'Expirado',
+  ARCHIVED: 'Arquivado', ARQUIVADO: 'Arquivado',
 };
 
 const orderLabels: Record<OrderStatus, string> = {

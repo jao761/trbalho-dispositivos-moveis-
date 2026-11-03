@@ -161,6 +161,21 @@ async def create_order_from_quote(
     db.commit()
     db.refresh(order)
 
+    archive_url = f"{settings.CORE_API_URL}/internal/quotes/{quote_id}/archive"
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            archive_res = await client.post(
+                archive_url,
+                headers={
+                    "X-Internal-Key": settings.INTERNAL_API_KEY,
+                    "X-Company-ID": str(tenant.company_id),
+                },
+            )
+            if archive_res.status_code not in (200, 201):
+                print(f"Falha ao arquivar orçamento {quote_id}: HTTP {archive_res.status_code}")
+    except httpx.RequestError as exc:
+        print(f"Falha ao arquivar orçamento {quote_id}: {exc}")
+
     return _order_to_response(order)
 
 

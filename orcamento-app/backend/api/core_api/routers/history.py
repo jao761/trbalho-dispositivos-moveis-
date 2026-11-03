@@ -19,6 +19,7 @@ ACTION_TITLES = {
     "QUOTE_REJECTED": ("Orçamento recusado", "warning"),
     "ORDER_CREATED": ("Pedido gerado", "success"),
     "PAYMENT_APPROVED": ("Pagamento aprovado", "success"),
+    "QUOTE_ARCHIVED": ("Orçamento arquivado", "success"),
 }
 
 

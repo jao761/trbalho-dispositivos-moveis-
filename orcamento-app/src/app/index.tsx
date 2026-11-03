@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AuthButton } from '@/components/auth-button';
@@ -80,19 +80,13 @@ export default function LoginScreen() {
         </View>
 
         <Pressable
-          accessibilityRole="button"
-          onPress={() => undefined}
+          accessibilityRole="link"
+          onPress={() => router.push('/cadastro' as never)}
           style={({ pressed }) => pressed && styles.textPressed}>
-          <Text style={styles.forgotPassword}>Esqueceu sua senha? Clique aqui</Text>
+          <Text style={styles.accountLink}>
+            Ainda não criou uma conta? <Text style={styles.accountLinkStrong}>Entre aqui</Text>
+          </Text>
         </Pressable>
-
-        <Link href="/cadastro" asChild>
-          <Pressable accessibilityRole="link" style={({ pressed }) => pressed && styles.textPressed}>
-            <Text style={styles.accountLink}>
-              Ainda não criou uma conta? <Text style={styles.accountLinkStrong}>Entre aqui</Text>
-            </Text>
-          </Pressable>
-        </Link>
 
         <AuthButton
           label={loading ? 'Entrando...' : 'Entrar'}
@@ -131,11 +125,6 @@ const styles = StyleSheet.create({
   },
   fields: {
     marginTop: 20,
-  },
-  forgotPassword: {
-    color: AuthColors.muted,
-    fontSize: 12,
-    fontWeight: '600',
   },
   accountLink: {
     color: AuthColors.muted,

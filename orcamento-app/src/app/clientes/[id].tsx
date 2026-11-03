@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Link, useLocalSearchParams } from 'expo-router';
+import { Link, useLocalSearchParams, useFocusEffect } from 'expo-router';
 
 import { AppCard } from '@/components/app-card';
 import { AppHeader } from '@/components/app-header';
@@ -9,6 +9,7 @@ import { SectionTitle } from '@/components/section-title';
 import { StatusBadge } from '@/components/status-badge';
 import { AppColors } from '@/constants/app-theme';
 import { getClient, getClientQuotes } from '@/services/clients';
+import { listOrders } from '@/services/orders';
 import type { Client } from '@/types/client';
 import type { Quote } from '@/types/quote';
 import { formatCurrency, getQuoteSubtotal } from '@/utils/format';
@@ -17,21 +18,25 @@ export default function ClientDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [client, setClient] = useState<Client | null>(null);
   const [clientQuotes, setClientQuotes] = useState<Quote[]>([]);
+  const [clientOrders, setClientOrders] = useState<Awaited<ReturnType<typeof listOrders>>>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  useFocusEffect(
+    useCallback(() => {
     let isMounted = true;
     const loadClientData = async () => {
       if (!id) return;
       setLoading(true);
       try {
-        const [cData, qData] = await Promise.all([
+        const [cData, qData, oData] = await Promise.all([
           getClient(id),
           getClientQuotes(id).catch(() => []),
+          listOrders().catch(() => []),
         ]);
         if (isMounted) {
           setClient(cData);
           setClientQuotes(qData);
+          setClientOrders(oData.filter((order) => order.clientName.trim().toLowerCase() === cData.name.trim().toLowerCase()));
         }
       } catch (err: unknown) {
         console.warn('Erro ao carregar detalhes do cliente:', err);
@@ -44,7 +49,8 @@ export default function ClientDetailScreen() {
     return () => {
       isMounted = false;
     };
-  }, [id]);
+    }, [id])
+  );
 
   if (loading && !client) {
     return (
@@ -58,6 +64,7 @@ export default function ClientDetailScreen() {
     return <AppScreen header={<AppHeader back title="Cliente" />}><View style={styles.page}><Text style={styles.empty}>Não foi possível carregar este cliente.</Text></View></AppScreen>;
   }
   const activeClient = client;
+  const pendingQuotes = clientQuotes.filter((quote) => quote.status !== 'ARCHIVED' && quote.status !== 'ARQUIVADO');
 
   return (
     <AppScreen header={<AppHeader back title={activeClient.name} subtitle="Detalhes do cliente" />}>
@@ -72,13 +79,25 @@ export default function ClientDetailScreen() {
         </AppCard>
 
         <View style={styles.metrics}>
-          <Metric label="Orçamentos" value={String(activeClient.quoteCount || clientQuotes.length)} />
-          <Metric label="Total movimentado" value={formatCurrency(activeClient.totalValue || 0)} />
+          <Metric label="Vendas" value={String(clientOrders.length)} />
+          <Metric label="Total vendido" value={formatCurrency(clientOrders.reduce((sum, order) => sum + order.total, 0))} />
         </View>
 
-        <SectionTitle title="Histórico de orçamentos" />
-        {clientQuotes.length ? (
-          clientQuotes.map((quote) => (
+        <SectionTitle title="Vendas" />
+        {clientOrders.length ? (
+          clientOrders.map((order) => (
+            <AppCard key={order.id} style={styles.quoteCard}>
+              <View><Text style={styles.quoteNumber}>Venda #{order.number}</Text><Text style={styles.date}>{order.createdAt}</Text></View>
+              <View style={styles.quoteRight}><Text style={styles.quoteValue}>{formatCurrency(order.total)}</Text><StatusBadge status={order.status} /></View>
+            </AppCard>
+          ))
+        ) : (
+          <Text style={styles.empty}>Ainda não há vendas para este cliente.</Text>
+        )}
+
+        <SectionTitle title="Orçamentos em aberto" />
+        {pendingQuotes.length ? (
+          pendingQuotes.map((quote) => (
             <Link
               href={{ pathname: '/orcamentos/[id]', params: { id: quote.id } } as never}
               asChild
@@ -100,7 +119,7 @@ export default function ClientDetailScreen() {
             </Link>
           ))
         ) : (
-          <Text style={styles.empty}>Ainda não há orçamentos para este cliente.</Text>
+          <Text style={styles.empty}>Não há orçamentos pendentes para este cliente.</Text>
         )}
       </View>
     </AppScreen>

@@ -8,6 +8,7 @@ import { AuthInput } from '@/components/auth-input';
 import { AuthScreen } from '@/components/auth-screen';
 import { AuthColors } from '@/constants/auth-theme';
 import { register } from '@/services/auth';
+import { isValidEmail } from '@/utils/validation';
 
 export default function RegisterScreen() {
   const router = useRouter();
@@ -22,6 +23,10 @@ export default function RegisterScreen() {
   const handleRegister = async () => {
     if (!name.trim() || !companyName.trim() || !email.trim() || !password) {
       setErrorMessage('Por favor, preencha todos os campos obrigatórios.');
+      return;
+    }
+    if (!isValidEmail(email)) {
+      setErrorMessage('Informe um e-mail válido.');
       return;
     }
 

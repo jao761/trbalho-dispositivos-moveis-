@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 
 import { AppCard } from '@/components/app-card';
 import { AppHeader } from '@/components/app-header';
@@ -26,11 +27,10 @@ export default function PaymentsScreen() {
     }
   };
 
-  useEffect(() => {
-    // The initial request synchronizes the list with the API.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+  useFocusEffect(useCallback(() => {
     fetchPayments();
-  }, []);
+    return undefined;
+  }, []));
 
   return (
     <AppScreen

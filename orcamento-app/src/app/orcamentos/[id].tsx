@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { AppButton } from '@/components/app-button';
 import { AppCard } from '@/components/app-card';
@@ -16,7 +16,7 @@ import { formatCurrency, getQuoteSubtotal } from '@/utils/format';
 
 export default function QuoteDetailScreen() {
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, created } = useLocalSearchParams<{ id: string; created?: string }>();
   const [quote, setQuote] = useState<Quote | null>(null);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
@@ -24,7 +24,7 @@ export default function QuoteDetailScreen() {
 
   const company = getActiveCompany();
 
-  const loadQuote = async () => {
+  const loadQuote = useCallback(async () => {
     if (!id) return;
     setLoading(true);
     try {
@@ -35,13 +35,12 @@ export default function QuoteDetailScreen() {
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    // The request synchronizes the detail screen with the API.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    loadQuote();
   }, [id]);
+
+  useFocusEffect(useCallback(() => {
+    loadQuote();
+    return undefined;
+  }, [loadQuote]));
 
   const handleApprove = async () => {
     if (!quote?.id) return;
@@ -106,6 +105,8 @@ export default function QuoteDetailScreen() {
   const total = activeQuote.total !== undefined ? activeQuote.total : subtotal - discount;
 
   const isApproved = activeQuote.status === 'APROVADO' || activeQuote.status === 'APPROVED';
+  const isArchived = activeQuote.status === 'ARQUIVADO' || activeQuote.status === 'ARCHIVED';
+  const canApprove = !isApproved && !isArchived && activeQuote.status !== 'RECUSADO' && activeQuote.status !== 'REJECTED';
 
   return (
     <AppScreen header={<AppHeader back title={`Orçamento #${activeQuote.number}`} subtitle="Documento comercial" />}>
@@ -115,6 +116,12 @@ export default function QuoteDetailScreen() {
             <Text style={[styles.infoBannerText, message.includes('Erro') && styles.errorBannerText]}>
               {message}
             </Text>
+          </View>
+        ) : null}
+        {created === '1' ? (
+          <View style={styles.successBox}>
+            <Text style={styles.successText}>Orçamento gerado com sucesso!</Text>
+            <AppButton label="Voltar para a tela inicial" onPress={() => router.replace('/inicio' as never)} style={styles.homeButton} />
           </View>
         ) : null}
 
@@ -167,17 +174,19 @@ export default function QuoteDetailScreen() {
           ) : null}
         </AppCard>
 
-        {isApproved ? (
+        {isArchived ? (
+          <View style={styles.infoBanner}><Text style={styles.infoBannerText}>Este orçamento já foi convertido em venda.</Text></View>
+        ) : isApproved ? (
           <AppButton
             label={actionLoading ? 'Gerando pedido...' : 'Converter em Pedido de Venda'}
             onPress={handleGenerateOrder}
           />
-        ) : (
+        ) : canApprove ? (
           <View style={styles.decisionActions}>
             <AppButton label={actionLoading ? 'Processando...' : 'Aprovar Orçamento'} onPress={handleApprove} style={styles.decisionButton} />
             <AppButton label="Recusar" onPress={handleReject} style={styles.decisionButton} variant="secondary" />
           </View>
-        )}
+        ) : null}
 
         <View style={styles.actions}>
           <AppButton label="Editar itens" onPress={() => router.push({ pathname: '/orcamentos/itens', params: { id: activeQuote.id } } as never)} style={styles.actionButton} variant="secondary" />
@@ -222,6 +231,9 @@ const styles = StyleSheet.create({
   infoBannerText: { color: '#03543F', fontSize: 13, fontWeight: '700', textAlign: 'center' },
   errorBanner: { backgroundColor: '#FDE8E8', borderColor: '#F98080' },
   errorBannerText: { color: '#9B1C1C' },
+  successBox: { backgroundColor: '#DEF7EC', borderColor: '#31C48D', borderRadius: 8, borderWidth: 1, padding: 10 },
+  successText: { color: '#03543F', fontSize: 13, fontWeight: '700', textAlign: 'center' },
+  homeButton: { marginTop: 10 },
   document: { gap: 18 },
   documentTop: { alignItems: 'flex-start', flexDirection: 'row', justifyContent: 'space-between' },
   documentTitle: { color: AppColors.primaryDark, fontSize: 20, fontWeight: '900', letterSpacing: 0.7 },

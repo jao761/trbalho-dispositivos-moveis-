@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppCard } from '@/components/app-card';
 import { AppHeader } from '@/components/app-header';
@@ -7,12 +7,16 @@ import { AppScreen } from '@/components/app-screen';
 import { StatusBadge } from '@/components/status-badge';
 import { AppColors } from '@/constants/app-theme';
 import { listOrders } from '@/services/orders';
-import type { Order } from '@/types/order';
+import { createPayment, listPayments, simulatePayment } from '@/services/payments';
+import { useFocusEffect } from 'expo-router';
+import type { Order as OrderType } from '@/types/order';
 import { formatCurrency } from '@/utils/format';
 
 export default function OrdersScreen() {
-  const [ordersList, setOrdersList] = useState<Order[]>([]);
+  const [ordersList, setOrdersList] = useState<OrderType[]>([]);
   const [loading, setLoading] = useState(true);
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [message, setMessage] = useState('');
 
   const fetchOrders = async () => {
     setLoading(true);
@@ -26,15 +30,31 @@ export default function OrdersScreen() {
     }
   };
 
-  useEffect(() => {
-    // The initial request synchronizes the list with the API.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+  useFocusEffect(useCallback(() => {
     fetchOrders();
-  }, []);
+    return undefined;
+  }, []));
+
+  const markAsPaid = async (order: OrderType) => {
+    setActionLoading(order.id);
+    setMessage('');
+    try {
+      const existing = (await listPayments(order.id)).find((payment) => payment.status === 'PENDENTE' || payment.status === 'PENDING');
+      const payment = existing || await createPayment({ order_id: order.id, amount: order.total, payment_method: 'Pix' });
+      await simulatePayment(payment.id);
+      setMessage(`Pedido #${order.number} marcado como pago.`);
+      await fetchOrders();
+    } catch (error: unknown) {
+      setMessage(error instanceof Error ? error.message : 'Não foi possível marcar o pedido como pago.');
+    } finally {
+      setActionLoading(null);
+    }
+  };
 
   return (
     <AppScreen header={<AppHeader back title="Pedidos" subtitle={`${ordersList.length} compras registradas`} />}>
       <View style={styles.page}>
+        {message ? <Text style={styles.message}>{message}</Text> : null}
         {loading && ordersList.length === 0 ? (
           <ActivityIndicator color={AppColors.primary} size="large" style={{ marginVertical: 20 }} />
         ) : null}
@@ -52,6 +72,11 @@ export default function OrdersScreen() {
               <Text style={styles.total}>{formatCurrency(order.total)}</Text>
               <Text style={styles.date}>{order.createdAt}</Text>
             </View>
+            {order.status !== 'PAID' && order.status !== 'PAGO' && order.status !== 'DELIVERED' && order.status !== 'ENTREGUE' ? (
+              <Pressable onPress={() => void markAsPaid(order)} style={styles.payButton}>
+                <Text style={styles.payButtonText}>{actionLoading === order.id ? 'Processando...' : 'Marcar como pago'}</Text>
+              </Pressable>
+            ) : null}
           </AppCard>
         ))}
 
@@ -72,4 +97,7 @@ const styles = StyleSheet.create({
   total: { color: AppColors.ink, fontSize: 15, fontWeight: '800' },
   date: { color: AppColors.muted, fontSize: 12 },
   empty: { color: AppColors.muted, fontSize: 13, textAlign: 'center', marginVertical: 20 },
+  message: { color: AppColors.primaryDark, fontSize: 13, fontWeight: '600' },
+  payButton: { backgroundColor: AppColors.primary, borderRadius: 8, marginTop: 10, padding: 10 },
+  payButtonText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700', textAlign: 'center' },
 });

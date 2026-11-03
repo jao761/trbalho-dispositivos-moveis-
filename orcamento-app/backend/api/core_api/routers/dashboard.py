@@ -23,7 +23,10 @@ async def get_dashboard(
     Representa o somatório de pedidos efetivamente comercializados/pagos obtidos via Order API.
     """
     # 1. Indicadores do business_db
-    quotes = db.query(Quote).filter(Quote.company_id == tenant.company_id).all()
+    quotes = db.query(Quote).filter(
+        Quote.company_id == tenant.company_id,
+        Quote.status != "ARCHIVED",
+    ).all()
     quote_count = len(quotes)
     approved_count = sum(1 for q in quotes if q.status == "APPROVED")
     pending_count = sum(1 for q in quotes if q.status in ["DRAFT", "SENT"])

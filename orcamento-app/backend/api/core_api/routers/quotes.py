@@ -38,6 +38,8 @@ STATUS_MAP = {
     "EXPIRADO": "EXPIRED",
     "EXPIRADOS": "EXPIRED",
     "EXPIRED": "EXPIRED",
+    "ARQUIVADO": "ARCHIVED",
+    "ARCHIVED": "ARCHIVED",
 }
 
 
@@ -103,7 +105,10 @@ def list_quotes(
     db: Session = Depends(get_business_db),
 ):
     """Lista orçamentos da empresa com filtro opcional por status."""
-    query = db.query(Quote).filter(Quote.company_id == tenant.company_id)
+    query = db.query(Quote).filter(
+        Quote.company_id == tenant.company_id,
+        Quote.status != "ARCHIVED",
+    )
 
     if status_filter:
         normalized = STATUS_MAP.get(status_filter.strip().upper(), status_filter.strip().upper())
@@ -281,6 +286,9 @@ def approve_quote(
     quote = db.query(Quote).filter(Quote.id == q_uuid, Quote.company_id == tenant.company_id).first()
     if not quote:
         raise NotFoundException("Orçamento não encontrado")
+
+    if quote.status not in ("DRAFT", "SENT"):
+        raise BadRequestException("Este orçamento não pode ser aprovado novamente")
 
     quote.status = "APPROVED"
     db.add(quote)

@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Link } from 'expo-router';
+import { Link, useFocusEffect } from 'expo-router';
 
 import { AppCard } from '@/components/app-card';
 import { AppHeader } from '@/components/app-header';
@@ -28,11 +28,10 @@ export default function ClientsScreen() {
     }
   };
 
-  useEffect(() => {
-    // The initial request synchronizes screen state with the API.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    fetchClients();
-  }, []);
+  useFocusEffect(useCallback(() => {
+    fetchClients(search);
+    return undefined;
+  }, [search]));
 
   const handleSearch = (text: string) => {
     setSearch(text);

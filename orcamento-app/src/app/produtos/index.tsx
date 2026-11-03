@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 
 import { AppCard } from '@/components/app-card';
 import { AppHeader } from '@/components/app-header';
@@ -17,10 +18,8 @@ export default function ProductsScreen() {
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
 
-  useEffect(() => {
+  const loadProducts = useCallback(() => {
     let active = true;
-    // Product search synchronizes the screen with the catalog API.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true);
     listProducts(search)
       .then((data) => active && setProductsList(data))
@@ -30,6 +29,8 @@ export default function ProductsScreen() {
       active = false;
     };
   }, [search]);
+
+  useFocusEffect(useCallback(() => loadProducts(), [loadProducts]));
 
   return <AppScreen activeTab="produtos" header={<AppHeader title="Produtos" subtitle="Consulta de catálogo" />}><View style={styles.page}><SearchBar onChangeText={setSearch} placeholder="Pesquisar produto" value={search} />{loading ? <ActivityIndicator color={AppColors.primary} /> : null}{errorMessage ? <Text style={styles.error}>{errorMessage}</Text> : null}{productsList.map((product) => <AppCard key={product.id}><View style={styles.top}><View style={styles.copy}><Text style={styles.name}>{product.name}</Text><Text style={styles.description}>{product.description}</Text></View><Text style={styles.price}>{formatCurrency(product.price)}</Text></View><View style={styles.bottom}><Text style={styles.stock}>Estoque: {product.stock}</Text><StatusBadge status={product.stock > 0 ? 'DISPONÍVEL' : 'INDISPONÍVEL'} /></View></AppCard>)}</View></AppScreen>;
 }

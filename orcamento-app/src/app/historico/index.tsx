@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { AppCard } from '@/components/app-card';
@@ -6,6 +6,7 @@ import { AppHeader } from '@/components/app-header';
 import { AppScreen } from '@/components/app-screen';
 import { AppColors } from '@/constants/app-theme';
 import { getHistory, type HistoryItem } from '@/services/history';
+import { useFocusEffect } from 'expo-router';
 
 const toneColors = {
   primary: AppColors.primary,
@@ -17,12 +18,18 @@ export default function HistoryScreen() {
   const [items, setItems] = useState<HistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const loadHistory = useCallback(() => {
+    setLoading(true);
     getHistory()
       .then(setItems)
       .catch((err) => console.warn('Erro ao carregar histórico:', err))
       .finally(() => setLoading(false));
   }, []);
+
+  useFocusEffect(useCallback(() => {
+    loadHistory();
+    return undefined;
+  }, [loadHistory]));
 
   return (
     <AppScreen header={<AppHeader back title="Histórico" subtitle="Atividades recentes da empresa" />}>
